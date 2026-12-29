@@ -1,24 +1,26 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+using Musa.Membrana.Http;
+using Musa.Ribosoma;
 using Musa.Catalogo.Application;
 using Musa.Catalogo.Contracts;
 using Musa.Catalogo.Domain;
-using Musa.Catalogo.Infrastructure;
-using Musa.Notificaciones;
-using Musa.Ribosoma;
-using Musa.Ventas.Application;
-using Musa.Ventas.Domain;
-using Musa.Ventas.Infrastructure;
 
-namespace Musa.Api;
+namespace Musa.Catalogo.Infrastructure;
 
 public sealed record CuerpoPrecio(decimal Precio);
 public sealed record CuerpoCantidad(int Cantidad);
 public sealed record CuerpoSubirPrecios(decimal Porcentaje, bool Simular = true);
 
-/// <summary>Los endpoints de las células EUCARIOTAS (con capas): lo que ESCRIBE pasa por sus casos de uso, nunca por el ribosoma.</summary>
-internal static class EndpointsCelulas
+/// <summary>
+/// La membrana HTTP de Catálogo: la célula registra SUS endpoints (lección 8 del curso de Web API). El organismo solo llama
+/// a app.MapCatalogo(); no conoce handlers ni cuerpos. Lo que ESCRIBE pasa por los casos de uso, nunca por el ribosoma.
+/// </summary>
+public static class CatalogoEndpoints
 {
-    public static void MapCatalogo(this IEndpointRouteBuilder app)
+    public static IEndpointRouteBuilder MapCatalogo(this IEndpointRouteBuilder app)
     {
         // Lecturas genéricas: las categorías no tienen reglas (CRUD completo); las obras SÍ, así que el ribosoma solo las lee.
         app.MapRibosoma<CatalogoDbContext, Categoria>("Catálogo", "categorias");
@@ -61,51 +63,6 @@ internal static class EndpointsCelulas
          .Accepts<string>("text/csv")
          .WithSummary("Ejercicio 76: MERGE desde un CSV (staging). ?simular=false para aplicar")
          .WithDescription("Cuerpo text/csv:\nCodigoProducto,NombreProducto,CategoriaID,Precio,Stock\nPINT-002,Acuarela Puerto de Valparaíso,1,359.99,50\nLIB-005,Guayasamín - Obra Esencial,6,19.99,120");
+        return app;
     }
-
-    public static void MapVentas(this IEndpointRouteBuilder app)
-    {
-        app.MapRibosoma<VentasDbContext, Pedido>("Ventas", "pedidos", Capacidades.Lectura);
-
-        var g = app.MapGroup("/api/pedidos").WithTags("Célula Ventas");
-
-        // ═══ FLUJO "CREAR PEDIDO" · PASO 1 · [Organismo] Musa.Api
-        // Entra el POST. .NET convierte el JSON en CrearPedidoCommand e inyecta CrearPedidoHandler.
-        // Siguiente: PASO 2 en Musa.Ventas.Application/CrearPedido.cs
-        g.MapPost("/", async (CrearPedidoCommand cmd, CrearPedidoHandler handler, CancellationToken ct) =>
-            {
-                var r = await handler.ManejarAsync(cmd, ct);
-                // ═══ PASO 12 · [Organismo] éxito → 201 Created; error → ResultadosHttp traduce TipoError a 400/404/409.
-                // El recibo (PASOS 13–14) puede llegar DESPUÉS de esta respuesta: corre en otro hilo.
-                return r.EsExito ? Results.Created($"/api/pedidos/{r.Valor.PedidoId}", r.Valor) : ResultadosHttp.Problema(r.Error!);
-            })
-         .AddEndpointFilter<IdempotenciaFilter>()   // Idempotency-Key: un reintento no crea un segundo pedido
-         .WithSummary("Ejercicios 70 y 72: crea un pedido. Catálogo reserva el stock (atómico) y Ventas guarda; si falla, compensa")
-         .WithDescription("""{ "clienteId": 7, "sucursalId": 8, "empleadoId": 8, "lineas": [ { "productoId": 21, "cantidad": 2 }, { "productoId": 23, "cantidad": 3 } ] }""")
-         .Produces<PedidoCreadoDto>(StatusCodes.Status201Created)
-         .ProducesProblem(StatusCodes.Status400BadRequest)
-         .ProducesProblem(StatusCodes.Status409Conflict);
-
-        g.MapGet("/{id:int}", async (int id, ObtenerPedidoHandler h, CancellationToken ct) => ResultadosHttp.Ok(await h.ManejarAsync(id, ct)))
-         .WithSummary("Un pedido con sus líneas (el agregado completo)");
-
-        g.MapPost("/{id:int}/{accion}", async (int id, string accion, CambiarEstadoHandler h, CancellationToken ct) =>
-                Enum.TryParse<AccionPedido>(accion, ignoreCase: true, out var a) && Enum.IsDefined(a)
-                    ? ResultadosHttp.Ok(await h.ManejarAsync(id, a, ct))
-                    : Results.Problem(statusCode: 400, title: "Pedido.AccionDesconocida", detail: "La acción debe ser enviar, completar o cancelar."))
-         .WithSummary("Máquina de estados: enviar · completar · cancelar (cancelar devuelve el stock)");
-
-        var m = app.MapGroup("/api/ventas/mantenimiento").WithTags("Célula Ventas");
-        m.MapPost("/recalcular-totales", async ([FromQuery] bool? simular, IMantenimientoVentas mant, CancellationToken ct) =>
-                Results.Ok(await mant.RecalcularTotalesAsync(simular ?? true, ct)))
-         .WithSummary("Ejercicio 77: detecta totales descuadrados y los corrige con UN UPDATE (?simular=false)");
-        m.MapPost("/purgar-cancelados", async ([FromQuery] bool? simular, IMantenimientoVentas mant, CancellationToken ct) =>
-                Results.Ok(await mant.PurgarCanceladosAsync(simular ?? true, ct)))
-         .WithSummary("Ejercicio 78: borra los cancelados (hijos primero) en una transacción; simular = ROLLBACK");
-    }
-
-    public static void MapNotificaciones(this IEndpointRouteBuilder app) =>
-        app.MapGet("/api/notificaciones/auditoria-precios", (BitacoraDePrecios bitacora) => bitacora.Entradas)
-           .WithTags("Célula Notificaciones")
-           .WithSummary("Ejercicio 74: la auditoría de precios, armada con la hormona PrecioActualizado");
 }

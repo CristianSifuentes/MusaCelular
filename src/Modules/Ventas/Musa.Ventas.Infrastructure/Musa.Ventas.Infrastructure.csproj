@@ -1,8 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <!-- La célula registra sus propios endpoints (lección 8): necesita ASP.NET y la membrana HTTP. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Musa.Ventas.Application\Musa.Ventas.Application.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Musa.Persistencia\Musa.Persistencia.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Musa.Ribosoma\Musa.Ribosoma.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Musa.Membrana.Http\Musa.Membrana.Http.csproj" />
   </ItemGroup>
 
 </Project>

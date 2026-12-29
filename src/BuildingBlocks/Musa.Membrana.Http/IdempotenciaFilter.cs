@@ -5,7 +5,10 @@ using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Options;
 
-namespace Musa.Api;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Musa.Membrana.Http;
 
 /// <summary>
 /// FILTRO de endpoint (lección 7): lo que vale para UN endpoint y necesita ver su resultado. Un middleware no sirve aquí:
@@ -19,7 +22,7 @@ namespace Musa.Api;
 /// llegan dos a la vez, el handler corre UNA sola vez y las dos reciben su resultado. Con Redis (lección 6), la garantía
 /// vale entre instancias.
 /// </summary>
-internal sealed class IdempotenciaFilter(HybridCache cache, IOptions<JsonOptions> json) : IEndpointFilter
+public sealed class IdempotenciaFilter(HybridCache cache, IOptions<JsonOptions> json) : IEndpointFilter
 {
     public const string Encabezado = "Idempotency-Key";
     private static readonly HybridCacheEntryOptions Opciones = new() { Expiration = TimeSpan.FromHours(24), LocalCacheExpiration = TimeSpan.FromHours(24) };
