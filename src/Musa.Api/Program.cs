@@ -10,6 +10,16 @@ using Musa.Ventas.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// El contenedor se valida al arrancar en TODOS los entornos, no solo en Development (lección 4 del curso de Web API):
+// ValidateOnBuild resuelve cada registro y falla si falta una dependencia; ValidateScopes impide la dependencia cautiva
+// (un servicio Scoped, como un DbContext, atrapado dentro de un Singleton que vive para siempre). Un error de vidas
+// rompe el arranque, no la tercera petición en producción.
+builder.Host.UseDefaultServiceProvider(o =>
+{
+    o.ValidateOnBuild = true;
+    o.ValidateScopes = true;
+});
+
 // ═══ ORGANISMO: une el torrente sanguíneo y las células. Cada célula se registra con UNA línea. ═══
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<SistemaInmuneHttp>();     // ninguna excepción sale como 500 sin explicación
