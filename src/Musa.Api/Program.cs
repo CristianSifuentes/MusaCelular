@@ -31,6 +31,11 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Ad
 var proteccion = builder.Services.AddDataProtection().SetApplicationName("Musa");
 if (builder.Configuration["Musa:DataProtection:Llaves"] is { Length: > 0 } carpetaLlaves)
     proteccion.PersistKeysToFileSystem(new DirectoryInfo(carpetaLlaves));
+// Caché de dos niveles (lección 6): HybridCache en memoria y, si hay ConnectionStrings:Redis, Redis como segundo nivel
+// compartido por todas las instancias. Sin Redis el organismo funciona igual: solo pierde el nivel compartido.
+builder.Services.AddHybridCache();
+if (builder.Configuration.GetConnectionString("Redis") is { Length: > 0 } redis)
+    builder.Services.AddStackExchangeRedisCache(o => { o.Configuration = redis; o.InstanceName = "musa:"; });
 builder.Services.AddBusEnMemoria();                            // el torrente sanguíneo (y el microscopio)
 
 var config = builder.Configuration;                            // ConnectionStrings:Musa o MUSA_CONN

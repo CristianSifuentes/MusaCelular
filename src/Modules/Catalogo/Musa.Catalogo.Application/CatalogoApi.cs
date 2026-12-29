@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 using Musa.Catalogo.Contracts;
 using Musa.Catalogo.Domain;
@@ -28,14 +29,17 @@ public interface IObraRepository
 public sealed record CambioDePrecio(int ProductoId, string Nombre, decimal PrecioAntes, decimal PrecioDespues);
 
 /// La membrana se implementa en Application: traduce del ADN interno al DTO público.
-internal sealed class CatalogoApi(IObraRepository obras, IBusEventos bus) : ICatalogoApi
+internal sealed class CatalogoApi(IObraRepository obras, IBusEventos bus, HybridCache cache) : ICatalogoApi
 {
     public async Task<Result<ObraEnVenta>> ObtenerObraAsync(int productoId, CancellationToken ct)
     {
-        var obra = await obras.ObtenerAsync(productoId, ct);
+        // La fábrica es static y recibe su estado como tupla: no captura variables, así no se asigna un closure por llamada.
+        var obra = await cache.GetOrCreateAsync(CacheDeObras.Clave(productoId), (obras, productoId),
+            static async (s, c) => await s.obras.ObtenerAsync(s.productoId, c) is { } o ? new ObraCacheada(o.ProductoId, o.Nombre, o.Precio.Valor, o.Activa) : null,
+            CacheDeObras.Opciones, [CacheDeObras.Etiqueta], ct);
         if (obra is null) return CatalogoErrores.NoEncontrada(productoId);
         if (!obra.Activa) return CatalogoErrores.NoDisponible(productoId);
-        return new ObraEnVenta(obra.ProductoId, obra.Nombre, obra.Precio.Valor);
+        return new ObraEnVenta(obra.ProductoId, obra.Nombre, obra.Precio);
     }
 
     // ═══ FLUJO "CREAR PEDIDO" · PASO 4 · [MEMBRANA de Catálogo] la reserva atómica
