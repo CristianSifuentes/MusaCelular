@@ -64,10 +64,12 @@ internal static class EndpointsOrganismo
          .WithSummary("Los ejercicios que ESCRIBEN (70–78, 89, 95, 99) y qué caso de uso de qué célula los resuelve");
 
         g.MapPost("/experimentos/concurrencia", ExperimentoDeConcurrenciaAsync)
+         .RequireRateLimiting(LimitesDeUso.Experimentos)
          .WithSummary("Ejercicio 95 en vivo: N compradores reservan 1 unidad A LA VEZ. Nunca hay sobreventa. Al final se devuelve todo")
          .WithDescription("?productoId=14&compradores=20 (la obra 14 tiene poco stock).");
 
         g.MapGet("/experimentos/memoria", ExperimentoDeMemoria)
+         .RequireRateLimiting(LimitesDeUso.Experimentos)
          .WithSummary("new byte[100_000] (va al Large Object Heap) contra ArrayPool<byte>.Shared.Rent: bytes asignados de cada uno");
     }
 

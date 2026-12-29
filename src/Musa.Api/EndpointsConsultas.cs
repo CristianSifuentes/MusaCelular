@@ -44,6 +44,7 @@ internal static class EndpointsConsultas
                                                          ejercicio.Estrategia.ToString(), ejercicio.OficialEnLinea, ejercicio.TsqlOficial,
                                                          [.. ecg.Latidos], ms, filas.Count, filas));
             })
+            .RequireRateLimiting(LimitesDeUso.Dynabook)
             .WithSummary("Corre un ejercicio: T-SQL oficial, el SQL que salió de verdad, el tiempo y las filas")
             .WithDescription("Prueba 42 (EF escribe TOP(1) correlacionado), 43 (híbrida: DENSE_RANK en memoria), 87 (nativa: PERCENTILE_CONT) y 97 (sargabilidad).")
             .Produces<EjercicioResultado>();
