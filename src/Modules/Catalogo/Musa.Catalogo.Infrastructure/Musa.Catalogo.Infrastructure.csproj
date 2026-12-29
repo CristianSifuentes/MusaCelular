@@ -6,6 +6,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- La membrana por gRPC (lección 19): servidor y cliente desde el MISMO .proto. -->
+    <PackageReference Include="Grpc.AspNetCore" />
+    <Protobuf Include="Protos\catalogo.proto" GrpcServices="Both" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Musa.Catalogo.Application\Musa.Catalogo.Application.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Musa.Persistencia\Musa.Persistencia.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Musa.Ribosoma\Musa.Ribosoma.csproj" />

@@ -80,6 +80,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddCatalogoApplication(this IServiceCollection services) =>
         services.AddScoped<ICatalogoApi, CatalogoApi>()
+                .AddKeyedScoped<ICatalogoApi, CatalogoApi>(CatalogoLocal.Clave)   // la local, siempre (la usa el servidor gRPC)
                 .AddScoped<CatalogarObraHandler>()
                 .AddScoped<CambiarPrecioHandler>()
                 .AddScoped<ReponerStockHandler>()

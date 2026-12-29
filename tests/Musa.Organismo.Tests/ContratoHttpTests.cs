@@ -13,11 +13,17 @@ namespace Musa.Organismo.Tests;
 public sealed class ContratoHttpTests : IClassFixture<WebApplicationFactory<Program>>
 {
     private readonly IReadOnlyList<(string Ruta, string Verbo)> _endpoints;
+    private readonly IReadOnlyList<string> _grpc;
+
+    private static bool EsGrpc(RouteEndpoint e) => e.Metadata.Any(m => m.GetType().Name == "GrpcMethodMetadata");
 
     public ContratoHttpTests(WebApplicationFactory<Program> fabrica)
     {
         var fuente = fabrica.Services.GetRequiredService<EndpointDataSource>();
-        _endpoints = [.. fuente.Endpoints.OfType<RouteEndpoint>()
+        var todos = fuente.Endpoints.OfType<RouteEndpoint>().ToList();
+        // gRPC (lección 19) no es REST: su ruta la fija el .proto (/paquete.Servicio/Método). Tiene su propia regla, abajo.
+        _grpc = [.. todos.Where(EsGrpc).Select(e => e.RoutePattern.RawText!)];
+        _endpoints = [.. todos.Where(e => !EsGrpc(e))
             .Where(e => e.RoutePattern.RawText?.StartsWith("/openapi", StringComparison.Ordinal) != true)
             .SelectMany(e => (e.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? ["(sin verbo)"])
                 .Select(v => (Ruta: Normalizar(e.RoutePattern), Verbo: v)))];
@@ -54,5 +60,13 @@ public sealed class ContratoHttpTests : IClassFixture<WebApplicationFactory<Prog
     {
         var repetidos = _endpoints.GroupBy(e => (e.Ruta, e.Verbo)).Where(g => g.Count() > 1).Select(g => $"{g.Key.Verbo} {g.Key.Ruta}").ToList();
         Assert.Empty(repetidos);
+    }
+
+    [Fact]
+    public void Los_servicios_gRPC_llevan_celula_y_version_en_el_paquete()
+    {
+        // musa.<célula>.v<N>: la versión del contrato está en el nombre, como el /api de REST.
+        Assert.NotEmpty(_grpc);
+        Assert.All(_grpc, r => Assert.Matches(@"^/musa\.[a-z]+\.v\d+\.[A-Z][A-Za-z]+/[A-Z][A-Za-z]+$", r));
     }
 }

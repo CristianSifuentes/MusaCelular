@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using GraphQL;
 using Microsoft.AspNetCore.DataProtection;
 using Musa.Api;
+using Musa.Catalogo.Grpc;
 using Musa.Catalogo.Infrastructure;
 using Musa.Clientes;
 using Musa.Consultas.Infrastructure;
@@ -80,6 +81,7 @@ if (app.Environment.IsDevelopment())
 app.MapOrganizacion();
 app.MapClientes();
 app.MapCatalogo();
+app.MapCatalogoGrpc();     // la membrana de Catálogo por gRPC, para células en otro proceso (lección 19)
 app.MapVentas();
 app.MapNotificaciones();
 app.MapConsultas();
