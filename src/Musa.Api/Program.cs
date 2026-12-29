@@ -26,7 +26,7 @@ builder.Host.UseDefaultServiceProvider(o =>
 // ═══ ORGANISMO: une el torrente sanguíneo y las células. Cada célula se registra con UNA línea. ═══
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<SistemaInmuneHttp>();     // ninguna excepción sale como 500 sin explicación
-builder.Services.AddOpenApi();                                 // genera /openapi/v1.json a partir de los endpoints
+builder.Services.AddOpenApi(o => o.AddOperationTransformer<EncabezadosOpenApi>());   // /openapi/v1.json, con las cabeceras del contrato (lección 13)
 builder.Services.ConfigureHttpJsonOptions(o =>
 {
     o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());

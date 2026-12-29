@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Options;
 
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -56,4 +57,14 @@ public sealed class IdempotenciaFilter(HybridCache cache, IOptions<JsonOptions> 
         var ubicacion = resultado is Created c ? c.Location : resultado?.GetType().GetProperty(nameof(Created.Location))?.GetValue(resultado) as string;
         return new RespuestaGuardada(estado, ubicacion, JsonSerializer.Serialize(valor, opciones));
     }
+}
+
+/// <summary>Marca de un endpoint idempotente: la lee la documentación OpenAPI para anunciar Idempotency-Key.</summary>
+public sealed record Idempotente;
+
+public static class IdempotenciaExtensions
+{
+    /// <summary>Aplica el filtro y deja la marca en los metadatos del endpoint (una sola línea en cada célula).</summary>
+    public static TBuilder ConIdempotencia<TBuilder>(this TBuilder endpoint) where TBuilder : IEndpointConventionBuilder =>
+        endpoint.AddEndpointFilter<TBuilder, IdempotenciaFilter>().WithMetadata(new Idempotente());
 }
