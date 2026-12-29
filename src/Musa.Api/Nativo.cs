@@ -18,13 +18,23 @@ internal static unsafe partial class Nativo
     [LibraryImport(LibC, EntryPoint = "getloadavg")]
     private static partial int GetLoadAvg(double* cargas, int n);
 
-    /// <summary>«libc» no es el nombre real en todos lados: en macOS es libSystem; en Linux, libc.so.6. El resolvedor traduce.</summary>
-    public static void RegistrarResolvedor() =>
+    private static int _registrado;
+
+    /// <summary>
+    /// «libc» no es el nombre real en todos lados: en macOS es libSystem; en Linux, libc.so.6. El resolvedor traduce.
+    /// .NET admite UN resolvedor por ensamblado y por proceso: un segundo SetDllImportResolver lanza InvalidOperationException.
+    /// Con dos organismos en el mismo proceso (las pruebas levantan varios WebApplicationFactory) el segundo arranque fallaba;
+    /// Interlocked.Exchange deja pasar solo al primero, sin lock.
+    /// </summary>
+    public static void RegistrarResolvedor()
+    {
+        if (Interlocked.Exchange(ref _registrado, 1) == 1) return;
         NativeLibrary.SetDllImportResolver(Assembly.GetExecutingAssembly(), (nombre, ensamblado, ruta) =>
             nombre != LibC ? IntPtr.Zero
             : OperatingSystem.IsMacOS() && NativeLibrary.TryLoad("/usr/lib/libSystem.dylib", out var mac) ? mac
             : OperatingSystem.IsLinux() && NativeLibrary.TryLoad("libc.so.6", ensamblado, ruta, out var linux) ? linux
             : IntPtr.Zero);
+    }
 
     public static double[]? CargaPromedio()
     {
