@@ -13,7 +13,7 @@ Plan para pasar de las consultas SQL sobre **Musa** a una aplicación en C# que 
   - **Laboratorio:** el proyecto `~/Documents/workspace/NET/Northwind` (rama `features/sql-improvements-entity`): Clean Architecture con EF Core 10 sobre las **9 tablas** de `Musa`, CRUD completo (54 endpoints) y consultas LINQ que replican tus ejercicios SQL.
 - [ ] **6. [Web API](https://www.netmentor.es/curso/programacion-web-csharp)**: exponer Musa como API REST.
 - [ ] **7. [Arquitecturas](https://www.netmentor.es/curso/arquitecturas)**: cómo organizar el código de la API de Musa para que siga siendo mantenible.
-- [ ] **8. Construir la API de Musa** ([`api/README.md`](api/README.md)): 9 fases, de un CRUD a Clean Architecture completa, con los proyectos de referencia.
+- [ ] **8. Construir la API de Musa** ([`docs/guia-api.md`](guia-api.md)): 9 fases, de un CRUD a Clean Architecture completa, con los proyectos de referencia.
   - Antes de la fase 1 de la API, lee las lecciones 1 (Clean Architecture) y 3 (vertical).
 
 ---
@@ -118,12 +118,12 @@ Cómo estructurar una aplicación para que siga siendo mantenible. Es el curso m
 | 7 MVVM | Patrón para interfaces de usuario | Solo si más adelante hay un front end (Blazor, MAUI) |
 | **8 Domain Driven Design** | Modelar el código con el lenguaje del negocio | "Obra", "edición limitada", "galería", "comisión": las ideas de Farfetch encajan aquí |
 
-**Decisión para Musa (actualizada el 2026-12-15):** lo mejor de dos mundos. **Alan Kay entre células** (módulos que solo se hablan por su membrana `*.Contracts` y por eventos) y **Clean Architecture dentro de cada célula**, adoptada gradualmente: CQRS, Result, dominio rico y eventos solo cuando una fase los necesite. Diseño en [`api/docs/arquitectura-celular.md`](api/docs/arquitectura-celular.md) (D9). Así se aprende lo que usan las empresas sin caer en la sobreingeniería que critica la lección 1. El porqué está en [`api/docs/decisiones.md`](api/docs/decisiones.md) (D1).
+**Decisión para Musa (actualizada el 2026-12-15):** lo mejor de dos mundos. **Alan Kay entre células** (módulos que solo se hablan por su membrana `*.Contracts` y por eventos) y **Clean Architecture dentro de cada célula**, adoptada gradualmente: CQRS, Result, dominio rico y eventos solo cuando una fase los necesite. Diseño en [`docs/arquitectura-celular.md`](arquitectura-celular.md) (D9). Así se aprende lo que usan las empresas sin caer en la sobreingeniería que critica la lección 1. El porqué está en [`docs/decisiones.md`](decisiones.md) (D1).
 
 ---
 
 ## 8. Construir la API de Musa (práctica)
-Guía paso a paso: [`api/README.md`](api/README.md). Cada fase aplica lecciones de los cursos y técnicas de los proyectos de referencia.
+Guía paso a paso: [`docs/guia-api.md`](guia-api.md). Cada fase aplica lecciones de los cursos y técnicas de los proyectos de referencia.
 
 | Fase | Qué construyes | Cursos que aplica | Proyecto de referencia |
 |---|---|---|---|
@@ -146,7 +146,7 @@ Guía paso a paso: [`api/README.md`](api/README.md). Cada fase aplica lecciones 
 | `ferventurart/VerticalSliceArchitecture` | 9 | Vertical Slice (la alternativa) | `Directory.Build.props`, versiones centralizadas, Docker |
 | `jasontaylordev/CleanArchitecture` ⭐ | 10 / 11 | Clean moderna, Minimal APIs | Interceptores, ProblemDetails, ADRs, tests contra base real |
 
-**Lectura clave:** [NetMentor · Clean Architecture](https://www.netmentor.es/entrada/clean-architecture) frente al ADR-001 de jasontaylor (`docs/decisions/`): repositorios o DbContext directo. Resumido en `api/docs/decisiones.md` (D2).
+**Lectura clave:** [NetMentor · Clean Architecture](https://www.netmentor.es/entrada/clean-architecture) frente al ADR-001 de jasontaylor (`docs/decisions/`): repositorios o DbContext directo. Resumido en `docs/decisiones.md` (D2).
 
 ---
 

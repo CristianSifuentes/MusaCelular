@@ -1,14 +1,16 @@
 # Musa · organismo celular: Kay entre células, Clean dentro
 
-Un monolito modular en .NET 11 que **lee, manipula y analiza las 9 tablas** de la base Musa (el contenedor `musa-sqlserver`), organizado con las tres analogías de Alan Kay:
+Un monolito modular en .NET 11 que **lee, manipula y analiza las 9 tablas** de la base Musa (el contenedor `musa-sqlserver`), organizado con las tres analogías de Alan Kay.
+
+> **La base y los ejercicios viven en [SQLDeep](https://github.com/CristianSifuentes/SQLDeep).** Este repo nació como `SQLDeep/api/prototipo-celular` y se separó, con su historial de commits, para que SQLDeep quede solo con SQL. La base Musa (contenedor `musa-sqlserver`: 9 tablas, 1 020 filas) y los 100 ejercicios en T-SQL siguen allá. Los documentos de arquitectura están en [`docs/`](docs/): [arquitectura celular](docs/arquitectura-celular.md), [decisiones D1–D13](docs/decisiones.md), [guía de la API en 9 fases](docs/guia-api.md) y [ruta de estudio de .NET](docs/ruta-estudio-dotnet.md). El demo de consola hermano está en [MusaEvolutivo](https://github.com/CristianSifuentes/MusaEvolutivo).
 
 | Analogía de Kay | En el código | Dónde |
 |---|---|---|
 | **Células que solo se hablan por mensajes** (biología, Smalltalk) | Cada área de negocio es una célula dueña de sus tablas. Se hablan por su **membrana** (`*.Contracts`) y por **hormonas** (eventos en un bus). Si una célula enferma, el organismo sigue. | `src/Modules/*`, `src/BuildingBlocks/Musa.Messaging` |
 | **El escritorio** (Xerox PARC: ventanas como hojas, manipulación directa) | Una página sin frameworks: una ventana por tabla, que se arrastra y se edita en el lugar. | `src/Musa.Api/wwwroot/index.html` → `http://localhost:5162/` |
-| **El Dynabook** (la computadora como un cuaderno para pensar) | Los 100 ejercicios de `sqlserver/` se pueden **correr** y comparar: el T-SQL oficial, el SQL que salió de verdad, el tiempo y las filas. | `Musa.Consultas.Application/Ejercicios`, ventana «Dynabook» |
+| **El Dynabook** (la computadora como un cuaderno para pensar) | Los 100 ejercicios de [`SQLDeep/sqlserver/`](https://github.com/CristianSifuentes/SQLDeep/tree/main/sqlserver) se pueden **correr** y comparar: el T-SQL oficial, el SQL que salió de verdad, el tiempo y las filas. | `Musa.Consultas.Application/Ejercicios`, ventana «Dynabook» |
 
-Lo explica [`../docs/arquitectura-celular.md`](../docs/arquitectura-celular.md), y las decisiones D9 a D13 están en [`../docs/decisiones.md`](../docs/decisiones.md).
+Lo explica [`docs/arquitectura-celular.md`](docs/arquitectura-celular.md), y las decisiones D9 a D13 están en [`docs/decisiones.md`](docs/decisiones.md).
 
 ![El recorrido end-to-end por el escritorio](imgs/flujo-escritorio.png)
 
@@ -29,7 +31,11 @@ Bloques compartidos: `Musa.SharedKernel` (`Result`, `Error`, `Entidad`), `Musa.M
 
 ## Correrlo
 ```bash
-cd api/prototipo-celular
+# 1 · La base Musa, desde un clon de SQLDeep (https://github.com/CristianSifuentes/SQLDeep)
+echo 'MSSQL_SA_PASSWORD=<tu contraseña>' > .env      # no se sube a git
+docker compose up -d && docker exec musa-sqlserver bash /scripts/cargar.sh
+
+# 2 · El organismo, desde la raíz de este repo
 export MUSA_CONN="Server=localhost,1433;Database=Musa;User Id=sa;Password=<tu contraseña>;TrustServerCertificate=True"
 dotnet run --project src/Musa.Api            # http://localhost:5162/ → el escritorio · /swagger → Swagger
 dotnet test                                   # 211 pruebas (las que tocan la base se saltan sin MUSA_CONN)
@@ -57,7 +63,7 @@ curl $B/consultas/ejercicios/87       # nativa: PERCENTILE_CONT con SqlQuery par
 curl -N $B/organismo/hormonas         # el microscopio (Server-Sent Events); en otra terminal cambia un precio
 ```
 
-## Los 100 ejercicios de `sqlserver/`, resueltos en C#
+## Los 100 ejercicios de [`sqlserver/`](https://github.com/CristianSifuentes/SQLDeep/tree/main/sqlserver), resueltos en C#
 
 | Ejercicios | Dónde | Cómo |
 |---|---|---|

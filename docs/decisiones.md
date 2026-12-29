@@ -103,7 +103,7 @@ NetMentor critica la segunda: Application termina dependiendo de Entity Framewor
 - **Código compartido mínimo:** `Musa.SharedKernel` (`Result`, `Error`, `Entidad`) y `Musa.Messaging` (bus).
 - **Desde la fase 1**, los proyectos ya se nombran como célula (`Musa.Catalogo.Domain`…), para que la fase 6 solo **agregue** células y membranas, sin renombrar nada.
 
-Detalle completo: [`arquitectura-celular.md`](arquitectura-celular.md). Prototipo que corre: [`../prototipo-celular/`](../prototipo-celular/).
+Detalle completo: [`arquitectura-celular.md`](arquitectura-celular.md). Prototipo que corre: [`../prototipo-celular/`](../).
 
 **Alternativas descartadas:**
 - **Microservicios desde el inicio:** red, despliegue y consistencia eventual antes de tener negocio.

@@ -6,8 +6,8 @@
 
 Musa usa **las dos**: Kay gobierna **entre** células y Clean gobierna **dentro** de cada una. El resultado es un **monolito modular**: un solo proceso, organizado como un organismo, que puede **dividirse (mitosis) en microservicios** el día que una célula lo necesite.
 
-- **Prototipo que compila y corre:** [`../prototipo-celular/`](../prototipo-celular/). Ya es el **organismo completo**: 6 células dueñas de las 9 tablas, los 100 ejercicios de `sqlserver/` y un escritorio web (ver la sección 11).
-- **Guía paso a paso:** [`../README.md`](../README.md). Las fases 1–5 construyen la célula Catálogo; desde la fase 6, el organismo es multicelular.
+- **Prototipo que compila y corre:** [`../prototipo-celular/`](../). Ya es el **organismo completo**: 6 células dueñas de las 9 tablas, los 100 ejercicios de `sqlserver/` y un escritorio web (ver la sección 11).
+- **Guía paso a paso:** [`../README.md`](guia-api.md). Las fases 1–5 construyen la célula Catálogo; desde la fase 6, el organismo es multicelular.
 - **Decisión registrada:** [D9 en `decisiones.md`](decisiones.md#d9-arquitectura-celular-kay-entre-células-clean-dentro).
 
 ---

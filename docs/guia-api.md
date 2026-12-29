@@ -14,8 +14,8 @@ La construyes **por fases**: primero un CRUD simple que funcione, y en cada fase
 
 - **Fases 1–5:** construyes **la célula Catálogo** con Clean por dentro (todavía no hay otras células con quién hablar).
 - **Fase 6 en adelante:** nacen Ventas e Inventario; aparecen las **membranas** y los mensajes (monolito modular).
-- **Diseño completo:** [`docs/arquitectura-celular.md`](docs/arquitectura-celular.md) · **Prototipo que corre:** [`prototipo-celular/`](prototipo-celular/) (Catálogo y Ventas ya con capas Clean).
-- **Decisiones y sus porqués:** [`docs/decisiones.md`](docs/decisiones.md).
+- **Diseño completo:** [`docs/arquitectura-celular.md`](arquitectura-celular.md) · **Prototipo que corre:** [`prototipo-celular/`](../) (Catálogo y Ventas ya con capas Clean).
+- **Decisiones y sus porqués:** [`docs/decisiones.md`](decisiones.md).
 - **Proyectos de referencia:** ver la sección [Referencias](#referencias) al final.
 
 ---
@@ -73,7 +73,7 @@ La construyes **por fases**: primero un CRUD simple que funcione, y en cada fase
 - [ ] El contenedor `musa-sqlserver` está corriendo (`docker ps`).
 
 ## 2. Crear la solución y la configuración común
-Desde la carpeta `SQLDeep/api/`:
+Desde una carpeta vacía (por ejemplo `~/practica/MusaApi`):
 
 ```bash
 dotnet new gitignore
@@ -179,7 +179,7 @@ Métodos que la aplicación **necesita**, sin decir **cómo**:
 `ListarAsync`, `ObtenerAsync(id)`, `AgregarAsync`, `GuardarCambiosAsync` y `EliminarAsync` (devuelve `bool`: `false` si no se pudo borrar).
 Todos reciben `CancellationToken ct`: si el cliente cancela la petición, se cancela la consulta.
 
-> ⚖️ **Decisión:** jasontaylor usa `IApplicationDbContext` (DbSet directo) en lugar de repositorios. Aquí usamos repositorio para que Application no dependa de EF. Lee el debate en [`docs/decisiones.md`](docs/decisiones.md#d2-repositorio-o-dbcontext-directo).
+> ⚖️ **Decisión:** jasontaylor usa `IApplicationDbContext` (DbSet directo) en lugar de repositorios. Aquí usamos repositorio para que Application no dependa de EF. Lee el debate en [`docs/decisiones.md`](decisiones.md#d2-repositorio-o-dbcontext-directo).
 
 ### 7.3 Servicio (`CategoriaService.cs`)
 Recibe `ICategoriaRepository` por constructor (constructor primario: `public class CategoriaService(ICategoriaRepository repo)`).
@@ -211,7 +211,7 @@ Implementa `IEntityTypeConfiguration<Categoria>`. Aquí se "traduce" C# ↔ SQL:
 - `HasKey(c => c.CategoriaId)` y `HasColumnName("CategoriaID")` (en SQL es `ID` en mayúsculas)
 - `HasMaxLength(60).IsRequired()` para el nombre y `HasMaxLength(255)` para la descripción
 
-> 🧠 **Sin migraciones:** la base ya existe (la creaste con los scripts SQL). EF solo la **lee y escribe**; no la crea. Ver [D6](docs/decisiones.md#d6-la-base-manda-sin-migraciones-al-inicio).
+> 🧠 **Sin migraciones:** la base ya existe (la creaste con los scripts SQL). EF solo la **lee y escribe**; no la crea. Ver [D6](decisiones.md#d6-la-base-manda-sin-migraciones-al-inicio).
 
 ### 8.3 Repositorio (`Repositories/CategoriaRepository.cs`)
 Implementa `ICategoriaRepository` con `CatalogoDbContext`:
@@ -307,7 +307,7 @@ Cada fase dice el **objetivo**, **qué cambia**, **dónde mirarlo** en los proye
 - `Categorias/Listar/ListarCategoriasQuery.cs` + handler.
 - **Comandos** cambian datos; **consultas** solo leen (y pueden usar `AsNoTracking` o SQL).
 - Validación con **FluentValidation** al lado del comando: `CrearCategoriaValidator`, con regla de **nombre único** usando `MustAsync`.
-- **Sin MediatR al principio:** el controlador recibe el handler por inyección. Ver [D3](docs/decisiones.md#d3-servicio-handlers-o-mediatr).
+- **Sin MediatR al principio:** el controlador recibe el handler por inyección. Ver [D3](decisiones.md#d3-servicio-handlers-o-mediatr).
 
 **Dónde mirarlo:** jasontaylor `Application/TodoLists/Commands/CreateTodoList/` · SmartPOS `Application/Abstractions/Messaging/` · EasyPOS `Application/Customers/`.
 - [ ] Cada carpeta de caso de uso se entiende sin abrir otras.
@@ -352,7 +352,7 @@ Cada fase dice el **objetivo**, **qué cambia**, **dónde mirarlo** en los proye
 - `pedido.Confirmar()` registra el **evento de dominio** `PedidoRealizado` (señal intracelular). El handler lo **traduce** a la hormona `PedidoCreado` al cruzar la membrana.
 - Stock (célula Inventario), transacción y **auditoría** con un interceptor de EF (`Creado`, `CreadoPor`).
 
-**Cómo crearlo con dotnet CLI:** [`prototipo-celular/README.md` → "Cómo se creó, paso a paso"](prototipo-celular/README.md#cómo-se-creó-paso-a-paso-dotnet-cli): los comandos para `Contracts`, la célula Ventas, `SharedKernel`, `Messaging` y las referencias entre células, más la receta para agregar células nuevas.
+**Cómo crearlo con dotnet CLI:** [`README.md` → "La primera versión, paso a paso"](../README.md#la-primera-versión-paso-a-paso-13-proyectos-dotnet-cli): los comandos para `Contracts`, la célula Ventas, `SharedKernel`, `Messaging` y las referencias entre células, más la receta para agregar células nuevas.
 
 **Dónde mirarlo:** **`prototipo-celular/`** (Catálogo + Ventas + Notificaciones ya funcionando) · jasontaylor `Infrastructure/Data/Interceptors/` (auditoría + eventos), `Domain/Common/BaseAuditableEntity.cs` · SmartPOS `Domain/Abstractions/Entity.cs` (eventos) y `Infrastructure/Outbox/` (versión avanzada).
 **Tu ejercicio SQL:** 72 (`usp_CrearPedido`, transacción + stock). Compara la versión SQL con la de C#.
@@ -420,4 +420,4 @@ Proyectos clonados en tu máquina, en `~/Documents/workspace/NET/`:
 
 **Lectura:** [NetMentor · Clean Architecture: explicación y opinión](https://www.netmentor.es/entrada/clean-architecture). Resumen: úsala cuando hay dominio rico; para CRUD puro es sobreingeniería. Por eso Musa la adopta **gradualmente**.
 
-Ruta completa de estudio: [`../ruta_estudio_dotnet.md`](../ruta_estudio_dotnet.md).
+Ruta completa de estudio: [`../ruta_estudio_dotnet.md`](ruta-estudio-dotnet.md).
