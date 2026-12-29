@@ -34,6 +34,12 @@ Content-Type: {{json}}
 
 { "cantidad": 1 }
 
+### Retirar una obra es un borrado lógico: DELETE (lección 21). La ruta vieja POST …/retirar sigue, con Deprecation y Link
+DELETE {{base}}/api/catalogo/obras/29
+
+### Volver a ponerla a la venta
+POST {{base}}/api/catalogo/obras/29/reactivar
+
 ### ── Ventas: la saga del pedido, idempotente ──────────────────────────────────────────────────────────────────────
 # @name crearPedido
 POST {{base}}/api/pedidos

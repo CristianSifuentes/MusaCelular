@@ -43,8 +43,13 @@ public static class CatalogoEndpoints
          .WithSummary("Cambia el precio → hormona PrecioActualizado → la auditoría la anota (ejercicio 74 sin trigger)");
         g.MapPost("/{id:int}/reponer", async (int id, CuerpoCantidad b, ReponerStockHandler h, CancellationToken ct) => ResultadosHttp.Ok(await h.ManejarAsync(id, b.Cantidad, ct)))
          .WithSummary("Repone stock");
+        // Retirar es un borrado LÓGICO (Activo = 0): en REST es DELETE (lección 21). La fila no se borra: la historia de
+        // ventas la sigue referenciando, y se puede reactivar.
+        g.MapDelete("/{id:int}", async (int id, RetirarObraHandler h, CancellationToken ct) => ResultadosHttp.Ok(await h.ManejarAsync(id, retirar: true, ct)))
+         .WithSummary("Retira la obra de la venta: borrado lógico (Activo = 0); se reactiva con POST …/reactivar");
         g.MapPost("/{id:int}/retirar", async (int id, RetirarObraHandler h, CancellationToken ct) => ResultadosHttp.Ok(await h.ManejarAsync(id, retirar: true, ct)))
-         .WithSummary("Retira la obra de la venta (Activo = 0)");
+         .ObsoletaDesde(new DateOnly(2026, 12, 28), "DELETE /api/catalogo/obras/{id}")
+         .WithSummary("OBSOLETA: usa DELETE /api/catalogo/obras/{id}. Sigue funcionando y avisa con Deprecation y Link");
         g.MapPost("/{id:int}/reactivar", async (int id, RetirarObraHandler h, CancellationToken ct) => ResultadosHttp.Ok(await h.ManejarAsync(id, retirar: false, ct)))
          .WithSummary("Vuelve a poner la obra a la venta");
         g.MapPost("/{id:int}/reservar", async (int id, CuerpoCantidad b, ReservarStockHandler h, CancellationToken ct) => ResultadosHttp.Ok(await h.ManejarAsync(id, b.Cantidad, ct)))

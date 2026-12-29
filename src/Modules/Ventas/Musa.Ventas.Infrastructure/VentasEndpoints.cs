@@ -38,11 +38,22 @@ public static class VentasEndpoints
         g.MapGet("/{id:int}", async (int id, ObtenerPedidoHandler h, CancellationToken ct) => ResultadosHttp.Ok(await h.ManejarAsync(id, ct)))
          .WithSummary("Un pedido con sus líneas (el agregado completo)");
 
+        // Una acción por endpoint (lección 21): las tres transiciones son rutas propias, cada una documentada por separado.
+        // Las URLs no cambian; la ruta genérica de abajo solo queda para responder 400 a una acción que no existe.
+        foreach (var (ruta, accion, resumen) in new[]
+        {
+            ("enviar", AccionPedido.Enviar, "En proceso → Enviado"),
+            ("completar", AccionPedido.Completar, "Enviado → Completado"),
+            ("cancelar", AccionPedido.Cancelar, "En proceso o Enviado → Cancelado; devuelve el stock"),
+        })
+            g.MapPost($"/{{id:int}}/{ruta}", async (int id, CambiarEstadoHandler h, CancellationToken ct) => ResultadosHttp.Ok(await h.ManejarAsync(id, accion, ct)))
+             .WithSummary($"Máquina de estados: {resumen}");
+
         g.MapPost("/{id:int}/{accion}", async (int id, string accion, CambiarEstadoHandler h, CancellationToken ct) =>
                 Enum.TryParse<AccionPedido>(accion, ignoreCase: true, out var a) && Enum.IsDefined(a)
                     ? ResultadosHttp.Ok(await h.ManejarAsync(id, a, ct))
                     : Results.Problem(statusCode: 400, title: "Pedido.AccionDesconocida", detail: "La acción debe ser enviar, completar o cancelar."))
-         .WithSummary("Máquina de estados: enviar · completar · cancelar (cancelar devuelve el stock)");
+         .WithSummary("Cualquier otra acción: 400 Pedido.AccionDesconocida (las válidas tienen su propia ruta)");
 
         // Operaciones de MÁQUINA (un job, no una persona): exigen la API key de un sistema (lección 14). Purgar borra pedidos.
         var m = app.MapGroup("/api/ventas/mantenimiento").WithTags("Célula Ventas").RequiereApiKey();

@@ -52,6 +52,16 @@ public sealed class ContratoHttpTests : IClassFixture<WebApplicationFactory<Prog
     }
 
     [Fact]
+    public void Los_literales_son_kebab_case()
+    {
+        // Diseño REST (lección 21): minúsculas, palabras unidas con guion (subir-precios), sin camelCase ni espacios.
+        // El guion bajo inicial queda para los recursos técnicos del ribosoma (_esquema).
+        var malos = _endpoints.Where(e => e.Ruta.Split('/', StringSplitOptions.RemoveEmptyEntries)
+            .Any(s => !s.StartsWith('{') && !System.Text.RegularExpressions.Regex.IsMatch(s, "^_?[a-z0-9]+(-[a-z0-9]+)*$"))).ToList();
+        Assert.Empty(malos);
+    }
+
+    [Fact]
     public void Todo_endpoint_declara_su_verbo() =>
         Assert.DoesNotContain(_endpoints, e => e.Verbo == "(sin verbo)");
 

@@ -343,7 +343,8 @@ function abrirObra(obra, alCambiar) {
       el("button", { class: "b", onclick: () => ejecutar("POST", base + "/reponer", { cantidad: +cantidad.value }) }, "Reponer"),
       el("button", { class: "b", onclick: () => ejecutar("POST", base + "/reservar", { cantidad: +cantidad.value }) }, "Reservar (ej. 95)")),
     el("div", { class: "fila" },
-      el("button", { class: "b", onclick: () => ejecutar("POST", base + (obra.activa ? "/retirar" : "/reactivar")) }, obra.activa ? "Retirar de la venta" : "Reactivar"),
+      // Retirar es DELETE (borrado lógico); POST …/retirar quedó obsoleta (lección 21 del curso de Web API).
+      el("button", { class: "b", onclick: () => obra.activa ? ejecutar("DELETE", base) : ejecutar("POST", base + "/reactivar") }, obra.activa ? "Retirar de la venta" : "Reactivar"),
       el("button", { class: "b", onclick: () => ejecutar("POST", `/api/organismo/experimentos/concurrencia?productoId=${obra.productoId}&compradores=20`) }, "20 compradores a la vez")),
     salida);
   w.pie.replaceChildren(el("span", {}, "Cambiar el precio libera PrecioActualizado: míralo en el Microscopio y en la auditoría."));
