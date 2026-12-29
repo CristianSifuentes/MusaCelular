@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using GraphQL;
 using Microsoft.AspNetCore.DataProtection;
 using Musa.Api;
 using Musa.Catalogo.Infrastructure;
@@ -43,6 +44,8 @@ if (builder.Configuration["Musa:DataProtection:Llaves"] is { Length: > 0 } carpe
 builder.Services.AddHybridCache();
 if (builder.Configuration.GetConnectionString("Redis") is { Length: > 0 } redis)
     builder.Services.AddStackExchangeRedisCache(o => { o.Configuration = redis; o.InstanceName = "musa:"; });
+// GraphQL de solo lectura sobre Consultas (lección 18): un BFF que agrega, en UNA consulta, lo que en REST serían tres.
+builder.Services.AddGraphQL(g => g.AddSchema<MusaSchema>().AddSystemTextJson().AddGraphTypes(typeof(MusaSchema).Assembly));
 builder.Services.AddLimitesDeUso(builder.Configuration);                            // 429 en lo caro: Dynabook y experimentos (lección 15)
 builder.Services.AddApiKeys(builder.Configuration);             // Musa:ApiKeys: los sistemas que llaman operaciones de máquina (lección 14)
 builder.Services.AddRibosoma(builder.Configuration);            // Musa:Ribosoma, validado al arrancar (lección 10)
@@ -81,6 +84,8 @@ app.MapVentas();
 app.MapNotificaciones();
 app.MapConsultas();
 app.MapOrganismo();
+// GraphQL sobre HTTP solo usa GET y POST: se declaran para que la función de aptitud de la lección 1 vea su verbo.
+app.MapGraphQL<MusaSchema>("/api/graphql").WithMetadata(new HttpMethodMetadata(["GET", "POST"])).WithTags("Célula Consultas · GraphQL");
 
 app.Run();
 
