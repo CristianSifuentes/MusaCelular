@@ -79,6 +79,7 @@ internal static class EndpointsCelulas
                 // El recibo (PASOS 13–14) puede llegar DESPUÉS de esta respuesta: corre en otro hilo.
                 return r.EsExito ? Results.Created($"/api/pedidos/{r.Valor.PedidoId}", r.Valor) : ResultadosHttp.Problema(r.Error!);
             })
+         .AddEndpointFilter<IdempotenciaFilter>()   // Idempotency-Key: un reintento no crea un segundo pedido
          .WithSummary("Ejercicios 70 y 72: crea un pedido. Catálogo reserva el stock (atómico) y Ventas guarda; si falla, compensa")
          .WithDescription("""{ "clienteId": 7, "sucursalId": 8, "empleadoId": 8, "lineas": [ { "productoId": 21, "cantidad": 2 }, { "productoId": 23, "cantidad": 3 } ] }""")
          .Produces<PedidoCreadoDto>(StatusCodes.Status201Created)

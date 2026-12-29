@@ -47,6 +47,7 @@ builder.Services.AddNotificaciones();                          // procariota: so
 builder.Services.AddConsultasModule(config);                   // la vista de lectura sobre las 9 tablas (LINQ)
 
 var app = builder.Build();
+app.UseMiddleware<RastroMiddleware>();   // primero: hasta un error de otro middleware sale con su id de correlación
 app.UseExceptionHandler();
 app.UseDefaultFiles();     // «/» → wwwroot/index.html: el ESCRITORIO (Kay, Xerox PARC)
 app.UseStaticFiles();
