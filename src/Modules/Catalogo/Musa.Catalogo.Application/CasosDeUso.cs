@@ -19,8 +19,9 @@ public sealed class CatalogarObraHandler(IObraRepository obras, IBusEventos bus,
         if (!obra.EsExito) return obra.Error!;
         obras.Agregar(obra.Valor);
         await obras.GuardarAsync(ct);   // código duplicado o categoría inexistente → la base lo rechaza → sistema inmune (409)
-        await CacheDeObras.InvalidarAsync(cache, obra.Valor.ProductoId, ct);   // por si alguien la pidió antes de existir (se guardó «no existe»)
-        await bus.PublicarAsync(new ObraCatalogada(obra.Valor.ProductoId, obra.Valor.Codigo, obra.Valor.Nombre), ct);
+        // Guardada: invalidar y avisar se completan aunque el cliente se vaya (lección 20); si no, la caché quedaría vieja.
+        await CacheDeObras.InvalidarAsync(cache, obra.Valor.ProductoId, CancellationToken.None);   // por si alguien la pidió antes de existir
+        await bus.PublicarAsync(new ObraCatalogada(obra.Valor.ProductoId, obra.Valor.Codigo, obra.Valor.Nombre), CancellationToken.None);
         return new ObraCatalogadaDto(obra.Valor.ProductoId, obra.Valor.Codigo, obra.Valor.Nombre, obra.Valor.Precio.Valor, obra.Valor.Stock);
     }
 }
@@ -34,8 +35,8 @@ public sealed class CambiarPrecioHandler(IObraRepository obras, IBusEventos bus,
         var cambio = obra.CambiarPrecio(nuevo);
         if (!cambio.EsExito) return cambio.Error!;
         await obras.GuardarAsync(ct);
-        await CacheDeObras.InvalidarAsync(cache, productoId, ct);
-        await Hormonas.LiberarAsync(bus, obra, ct);   // PrecioCambiado (dominio) → PrecioActualizado (hormona): la auditoría del ej. 74
+        await CacheDeObras.InvalidarAsync(cache, productoId, CancellationToken.None);   // guardado: ya no se cancela (lección 20)
+        await Hormonas.LiberarAsync(bus, obra, CancellationToken.None);   // PrecioCambiado (dominio) → PrecioActualizado (hormona): la auditoría del ej. 74
         return new CambioDePrecio(obra.ProductoId, obra.Nombre, antes, obra.Precio.Valor);
     }
 }
@@ -61,7 +62,7 @@ public sealed class RetirarObraHandler(IObraRepository obras, HybridCache cache)
         if (await obras.ObtenerAsync(productoId, ct) is not { } obra) return CatalogoErrores.NoEncontrada(productoId);
         if (retirar) obra.Retirar(); else obra.Reactivar();
         await obras.GuardarAsync(ct);
-        await CacheDeObras.InvalidarAsync(cache, productoId, ct);   // retirada → la membrana debe decir «no disponible» ya
+        await CacheDeObras.InvalidarAsync(cache, productoId, CancellationToken.None);   // retirada → la membrana debe decir «no disponible» ya
         return new ObraEnStock(obra.ProductoId, obra.Nombre, obra.Stock, obra.Activa);
     }
 }
@@ -84,10 +85,11 @@ public sealed class SubirPreciosHandler(IObraRepository obras, IBusEventos bus, 
         if (porcentaje is <= -100 or > 1000)
             return Error.Validacion("Precios.PorcentajeInvalido", "El porcentaje debe estar entre -100 (exclusivo) y 1000.");
         var cambios = await obras.SubirPreciosAsync(categoriaId, porcentaje, simular, ct);
-        if (!simular) await CacheDeObras.InvalidarTodasAsync(cache, ct);   // un UPDATE masivo: se invalida por etiqueta
+        // El UPDATE ya se hizo: invalidar y avisar no se cancelan (lección 20).
+        if (!simular) await CacheDeObras.InvalidarTodasAsync(cache, CancellationToken.None);   // un UPDATE masivo: se invalida por etiqueta
         if (!simular)
             foreach (var c in cambios.Where(c => c.PrecioAntes != c.PrecioDespues))
-                await bus.PublicarAsync(new PrecioActualizado(c.ProductoId, c.Nombre, c.PrecioAntes, c.PrecioDespues), ct);
+                await bus.PublicarAsync(new PrecioActualizado(c.ProductoId, c.Nombre, c.PrecioAntes, c.PrecioDespues), CancellationToken.None);
         return Result<IReadOnlyList<CambioDePrecio>>.De(cambios);
     }
 }

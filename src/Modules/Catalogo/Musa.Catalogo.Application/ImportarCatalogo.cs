@@ -135,8 +135,9 @@ public sealed class ImportarCatalogoHandler(IObraRepository obras, IBusEventos b
         if (!simular)
         {
             await obras.GuardarAsync(ct);
-            await CacheDeObras.InvalidarTodasAsync(cache, ct);   // MERGE: muchas obras de una vez
-            foreach (var obra in tocadas) await Hormonas.LiberarAsync(bus, obra, ct);
+            // Guardado: invalidar y avisar se completan aunque el cliente se vaya (lección 20).
+            await CacheDeObras.InvalidarTodasAsync(cache, CancellationToken.None);   // MERGE: muchas obras de una vez
+            foreach (var obra in tocadas) await Hormonas.LiberarAsync(bus, obra, CancellationToken.None);
         }
         return Result<IReadOnlyList<FilaImportada>>.De(resultado);
     }
