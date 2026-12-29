@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.DataProtection;
 using Musa.Api;
 using Musa.Catalogo.Infrastructure;
 using Musa.Clientes;
@@ -25,6 +26,11 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<SistemaInmuneHttp>();     // ninguna excepción sale como 500 sin explicación
 builder.Services.AddOpenApi();                                 // genera /openapi/v1.json a partir de los endpoints
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+// Data Protection (lección 5): cifra el cursor del ribosoma. Con VARIAS instancias del organismo, todas deben compartir el
+// anillo de claves o una no podrá leer lo que firmó otra: Musa:DataProtection:Llaves apunta a una carpeta compartida.
+var proteccion = builder.Services.AddDataProtection().SetApplicationName("Musa");
+if (builder.Configuration["Musa:DataProtection:Llaves"] is { Length: > 0 } carpetaLlaves)
+    proteccion.PersistKeysToFileSystem(new DirectoryInfo(carpetaLlaves));
 builder.Services.AddBusEnMemoria();                            // el torrente sanguíneo (y el microscopio)
 
 var config = builder.Configuration;                            // ConnectionStrings:Musa o MUSA_CONN
