@@ -1,0 +1,22 @@
+# El curso de Web API de NetMentor, aplicado al organismo
+
+Cada lección del [curso de Web API de NetMentor](https://www.netmentor.es/curso/programacion-web-csharp) (23 lecciones) entra al organismo como **un commit atómico** en la rama `features/curso-web-api`. El curso enseña la técnica; aquí se decide **en qué célula vive** y **cómo ayuda a que Musa evolucione y escale sin reescribirse**.
+
+## La brújula: la célula de Alan Kay
+
+Kay, licenciado en matemáticas y biología molecular, pensó el software como un organismo, no como un reloj:
+
+| Idea de Kay | Cómo la usa cada commit |
+|---|---|
+| **Unidades autónomas, no engranajes** | Cada técnica nueva se instala en una célula o en un building block, nunca en una pieza que todas tengan que conocer |
+| **Encapsulamiento** | La célula decide qué expone: DTOs y hormonas por la membrana, nunca entidades ni datos sensibles |
+| **Paso de mensajes** | Cuando algo cambia, se avisa con una hormona; nadie toca el citoplasma de otra célula |
+| **Reagruparse sin colapsar** | Cada cambio es **aditivo y compatible**: lo que ya funcionaba sigue funcionando, y una función de aptitud lo vigila |
+
+Por eso, cuando una lección choca con la visión, gana la visión. Por ejemplo, la lección 8 recomienda controladores para aplicaciones grandes; aquí seguimos con Minimal APIs porque cada célula registra **sus** endpoints con un método de extensión, que es lo que la lección 23 (2026) termina defendiendo.
+
+## Las lecciones y su commit
+
+| # | Lección | Qué cambió en el organismo | Por qué ayuda a evolucionar |
+|---|---|---|---|
+| 1 | API REST en C# | Función de aptitud del contrato HTTP: toda ruta vive bajo `/api`, en minúsculas, con su verbo, y ninguna se repite | Una ruta nueva que rompa la convención falla en las pruebas, no en producción |
