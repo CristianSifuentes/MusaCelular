@@ -20,6 +20,17 @@ public sealed class ContenedorTests
     }
 
     [Fact]
+    public async Task Sin_base_el_organismo_usa_sus_adaptadores_en_memoria()
+    {
+        // MUSA_CONN puede estar definida en la máquina: la configuración de la prueba la apaga igual (lección 9).
+        using var fabrica = new FabricaEnMemoria();
+        var obra = await fabrica.CreateClient().GetAsync("/api/obras/1");      // la obra 1 existe en el adaptador en memoria
+        Assert.Equal(System.Net.HttpStatusCode.OK, obra.StatusCode);
+        using var scope = fabrica.Services.CreateScope();
+        Assert.Equal("ObraRepositoryEnMemoria", scope.ServiceProvider.GetRequiredService<Musa.Catalogo.Application.IObraRepository>().GetType().Name);
+    }
+
+    [Fact]
     public void Las_membranas_son_Scoped_y_el_torrente_es_Singleton()
     {
         using var fabrica = new WebApplicationFactory<Program>();

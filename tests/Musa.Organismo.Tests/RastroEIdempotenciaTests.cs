@@ -1,18 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Musa.Organismo.Tests;
 
-/// <summary>Corre solo con los adaptadores en memoria: crear pedidos de verdad en la base no es parte de esta prueba.</summary>
-public sealed class FactSinMusaAttribute : FactAttribute
-{
-    public FactSinMusaAttribute() { if (Base.Cadena is not null) Skip = "Crea pedidos: corre solo en memoria (sin MUSA_CONN)."; }
-}
-
 /// <summary>Middleware contra filtro (lección 7): el rastro va en TODA respuesta; la idempotencia, solo en crear pedidos.</summary>
-public sealed class RastroEIdempotenciaTests(WebApplicationFactory<Program> fabrica) : IClassFixture<WebApplicationFactory<Program>>
+/// Siempre en memoria (FabricaEnMemoria): crea pedidos, y eso no se hace contra la base de verdad.
+public sealed class RastroEIdempotenciaTests(FabricaEnMemoria fabrica) : IClassFixture<FabricaEnMemoria>
 {
     private readonly HttpClient _http = fabrica.CreateClient();
 
@@ -33,7 +27,7 @@ public sealed class RastroEIdempotenciaTests(WebApplicationFactory<Program> fabr
         Assert.DoesNotContain("Falso", (await _http.SendAsync(sucio)).Headers.GetValues("X-Correlation-Id").Single());
     }
 
-    [FactSinMusa]
+    [Fact]
     public async Task La_misma_Idempotency_Key_no_crea_dos_pedidos()
     {
         var cuerpo = new { clienteId = 7, sucursalId = 8, empleadoId = 8, lineas = new[] { new { productoId = 21, cantidad = 1 } } };
