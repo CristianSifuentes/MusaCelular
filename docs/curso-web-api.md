@@ -20,3 +20,4 @@ Por eso, cuando una lección choca con la visión, gana la visión. Por ejemplo,
 | # | Lección | Qué cambió en el organismo | Por qué ayuda a evolucionar |
 |---|---|---|---|
 | 1 | API REST en C# | Función de aptitud del contrato HTTP: toda ruta vive bajo `/api`, en minúsculas, con su verbo, y ninguna se repite | Una ruta nueva que rompa la convención falla en las pruebas, no en producción |
+| 2 | DTO vs entidad | Ley 5 como prueba: ningún caso de uso devuelve una entidad del dominio, las membranas (`*.Contracts`) no referencian `*.Domain` y sus contratos son records sellados e inmutables | El contrato se separa de las tablas. La lección propone versionar por URL (v1, v2); aquí se versiona solo ante un cambio incompatible: agregar un campo opcional al final de un record no rompe a nadie |
