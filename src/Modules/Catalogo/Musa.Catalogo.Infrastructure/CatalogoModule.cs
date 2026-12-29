@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Musa.Catalogo.Application;
+using Musa.Catalogo.Grpc;
 using Musa.Persistencia;
 
 namespace Musa.Catalogo.Infrastructure;
@@ -15,6 +16,7 @@ public static class CatalogoModule
     {
         var cadena = CadenaMusa.Resolver(configuracion);
         services.AddCatalogoApplication();
+        services.AddCatalogoGrpc(configuracion);                     // la membrana también por gRPC (lección 19)
         services.AddDbContext<CatalogoDbContext>(o => o.UsarMusa(cadena));
         return cadena is null
             ? services.AddSingleton<IObraRepository, ObraRepositoryEnMemoria>()

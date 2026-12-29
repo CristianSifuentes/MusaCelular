@@ -18,6 +18,15 @@ public interface ICatalogoApi
     Task LiberarAsync(IReadOnlyList<LineaAReservar> lineas, CancellationToken ct);
 }
 
+/// <summary>
+/// La clave de la implementación LOCAL de la membrana. Si ICatalogoApi apunta a un Catálogo remoto (gRPC), quien necesita la
+/// local de todas formas (el servidor gRPC que la expone) la pide con [FromKeyedServices(CatalogoLocal.Clave)].
+/// </summary>
+public static class CatalogoLocal
+{
+    public const string Clave = "local";
+}
+
 /// DTO de la membrana: no expone la entidad interna.
 public sealed record ObraEnVenta(int ProductoId, string Nombre, decimal Precio);
 

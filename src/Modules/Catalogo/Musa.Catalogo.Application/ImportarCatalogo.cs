@@ -72,7 +72,7 @@ public sealed record FilaImportada(int Linea, string Codigo, string Accion, deci
 /// existe y cambió → UPDATE; existe igual → sin cambios; no existe → INSERT. Con «simular» se calcula el MERGE sin aplicarlo
 /// (lo que en SQL sería BEGIN TRAN … ROLLBACK). Todo se guarda en UN SaveChanges: una transacción, todo o nada.
 /// </summary>
-public sealed class ImportarCatalogoHandler(IObraRepository obras, IBusEventos bus)
+public sealed class ImportarCatalogoHandler(IObraRepository obras, IBusEventos bus, Microsoft.Extensions.Caching.Hybrid.HybridCache cache)
 {
     public static Result<IReadOnlyList<FilaCsv>> Leer(string csv)
     {
@@ -135,7 +135,9 @@ public sealed class ImportarCatalogoHandler(IObraRepository obras, IBusEventos b
         if (!simular)
         {
             await obras.GuardarAsync(ct);
-            foreach (var obra in tocadas) await Hormonas.LiberarAsync(bus, obra, ct);
+            // Guardado: invalidar y avisar se completan aunque el cliente se vaya (lección 20).
+            await CacheDeObras.InvalidarTodasAsync(cache, CancellationToken.None);   // MERGE: muchas obras de una vez
+            foreach (var obra in tocadas) await Hormonas.LiberarAsync(bus, obra, CancellationToken.None);
         }
         return Result<IReadOnlyList<FilaImportada>>.De(resultado);
     }

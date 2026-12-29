@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.DataProtection;
+using System.Text;
 using Musa.Catalogo.Application;
 using Musa.Catalogo.Domain;
 using Musa.Ribosoma;
@@ -142,4 +144,24 @@ public sealed class AdnTests
         Assert.Equal((largo, 7), (v, i));
         Assert.False(Cursor.TryDecodificar("no-es-un-cursor!", out _, out _));
     }
+
+    [Fact]
+    public void El_cursor_protegido_no_se_lee_ni_se_altera()
+    {
+        // EphemeralDataProtectionProvider: claves en memoria, solo para pruebas (la recomendación de la lección 5: no mockearlo).
+        var protector = CursorProtegido.Protector(new EphemeralDataProtectionProvider());
+        var cursor = CursorProtegido.Proteger(protector, "Vargas", 60);
+
+        Assert.DoesNotContain("Vargas", Encoding.UTF8.GetString(Base64UrlDecodificar(cursor)));   // ya no viaja el apellido
+        Assert.True(CursorProtegido.TryDesproteger(protector, cursor, out var v, out var i));
+        Assert.Equal(("Vargas", 60), (v, i));
+
+        var alterado = cursor[..^2] + (cursor[^2] == 'A' ? "B" : "A") + cursor[^1];
+        Assert.False(CursorProtegido.TryDesproteger(protector, alterado, out _, out _));            // HMAC: cualquier cambio se nota
+        Assert.False(CursorProtegido.TryDesproteger(protector, Cursor.Codificar("Vargas", 60), out _, out _));   // el viejo, en claro, ya no pasa
+        var otroProposito = new EphemeralDataProtectionProvider().CreateProtector("otro");
+        Assert.False(CursorProtegido.TryDesproteger(protector, otroProposito.Protect("x"), out _, out _));
+    }
+
+    private static byte[] Base64UrlDecodificar(string s) => Convert.FromBase64String(s.Replace('-', '+').Replace('_', '/').PadRight(s.Length + (4 - s.Length % 4) % 4, '='));
 }

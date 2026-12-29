@@ -3,6 +3,7 @@
     <Project Path="src/Musa.Api/Musa.Api.csproj" />
   </Folder>
   <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/Musa.Membrana.Http/Musa.Membrana.Http.csproj" />
     <Project Path="src/BuildingBlocks/Musa.Messaging/Musa.Messaging.csproj" />
     <Project Path="src/BuildingBlocks/Musa.Persistencia/Musa.Persistencia.csproj" />
     <Project Path="src/BuildingBlocks/Musa.Ribosoma/Musa.Ribosoma.csproj" />

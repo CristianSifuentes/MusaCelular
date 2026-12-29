@@ -2,7 +2,7 @@
 
 Un monolito modular en .NET 11 que **lee, manipula y analiza las 9 tablas** de la base Musa (el contenedor `musa-sqlserver`), organizado con las tres analogías de Alan Kay.
 
-> **La base y los ejercicios viven en [SQLDeep](https://github.com/CristianSifuentes/SQLDeep).** Este repo nació como `SQLDeep/api/prototipo-celular` y se separó, con su historial de commits, para que SQLDeep quede solo con SQL. La base Musa (contenedor `musa-sqlserver`: 9 tablas, 1 020 filas) y los 100 ejercicios en T-SQL siguen allá. Los documentos de arquitectura están en [`docs/`](docs/): [arquitectura celular](docs/arquitectura-celular.md), [decisiones D1–D13](docs/decisiones.md), [guía de la API en 9 fases](docs/guia-api.md) y [ruta de estudio de .NET](docs/ruta-estudio-dotnet.md). El demo de consola hermano está en [MusaEvolutivo](https://github.com/CristianSifuentes/MusaEvolutivo).
+> **La base y los ejercicios viven en [SQLDeep](https://github.com/CristianSifuentes/SQLDeep).** Este repo nació como `SQLDeep/api/prototipo-celular` y se separó, con su historial de commits, para que SQLDeep quede solo con SQL. La base Musa (contenedor `musa-sqlserver`: 9 tablas, 1 020 filas) y los 100 ejercicios en T-SQL siguen allá. Los documentos de arquitectura están en [`docs/`](docs/): [arquitectura celular](docs/arquitectura-celular.md), [decisiones D1–D13](docs/decisiones.md), [guía de la API en 9 fases](docs/guia-api.md) y [ruta de estudio de .NET](docs/ruta-estudio-dotnet.md) y [el curso de Web API aplicado lección por lección](docs/curso-web-api.md). El demo de consola hermano está en [MusaEvolutivo](https://github.com/CristianSifuentes/MusaEvolutivo).
 
 | Analogía de Kay | En el código | Dónde |
 |---|---|---|
