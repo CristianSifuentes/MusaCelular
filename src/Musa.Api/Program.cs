@@ -24,7 +24,8 @@ builder.Host.UseDefaultServiceProvider(o =>
 });
 
 // ═══ ORGANISMO: une el torrente sanguíneo y las células. Cada célula se registra con UNA línea. ═══
-builder.Services.AddProblemDetails();
+var documentacionErrores = builder.Configuration["Musa:Errores:Documentacion"] ?? ProblemasRfc9457.DocumentacionPorDefecto;
+builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx => ProblemasRfc9457.Completar(ctx, documentacionErrores));   // RFC 9457 (lección 17)
 builder.Services.AddExceptionHandler<SistemaInmuneHttp>();     // ninguna excepción sale como 500 sin explicación
 builder.Services.AddOpenApi(o => o.AddOperationTransformer<EncabezadosOpenApi>());   // /openapi/v1.json, con las cabeceras del contrato (lección 13)
 builder.Services.ConfigureHttpJsonOptions(o =>
