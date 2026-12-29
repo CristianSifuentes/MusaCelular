@@ -7,6 +7,7 @@ using Musa.Consultas.Infrastructure;
 using Musa.Messaging;
 using Musa.Notificaciones;
 using Musa.Organizacion;
+using Musa.Ribosoma;
 using Musa.Ventas.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -36,6 +37,7 @@ if (builder.Configuration["Musa:DataProtection:Llaves"] is { Length: > 0 } carpe
 builder.Services.AddHybridCache();
 if (builder.Configuration.GetConnectionString("Redis") is { Length: > 0 } redis)
     builder.Services.AddStackExchangeRedisCache(o => { o.Configuration = redis; o.InstanceName = "musa:"; });
+builder.Services.AddRibosoma(builder.Configuration);            // Musa:Ribosoma, validado al arrancar (lección 10)
 builder.Services.AddBusEnMemoria();                            // el torrente sanguíneo (y el microscopio)
 
 var config = builder.Configuration;                            // ConnectionStrings:Musa o MUSA_CONN

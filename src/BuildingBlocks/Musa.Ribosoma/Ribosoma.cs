@@ -73,7 +73,7 @@ public static class RibosomaExtensions
         .Replace('á', 'a').Replace('é', 'e').Replace('í', 'i').Replace('ó', 'o').Replace('ú', 'u');
 
     // ── LEER ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-    private static async Task<IResult> ListarAsync<TContexto, TEntidad>(TContexto db, IDataProtectionProvider proteccion, string? buscar, string? orden, int? tamano, string? cursor, CancellationToken ct)
+    private static async Task<IResult> ListarAsync<TContexto, TEntidad>(TContexto db, IDataProtectionProvider proteccion, IOptionsMonitor<RibosomaOpciones> opciones, string? buscar, string? orden, int? tamano, string? cursor, CancellationToken ct)
         where TContexto : DbContext where TEntidad : class
     {
         var arn = ArnMensajero<TEntidad>.Leer(db);
@@ -99,7 +99,8 @@ public static class RibosomaExtensions
             filas = filas.Where(ConsultaDinamica.DespuesDe<TEntidad>(columna, valor, arn.Clave, ultimoId, descendente));
         }
 
-        var n = Math.Clamp(tamano ?? 20, 1, 100);
+        var (porDefecto, maximo) = (opciones.CurrentValue.TamanoPorDefecto, opciones.CurrentValue.TamanoMaximo);
+        var n = Math.Clamp(tamano ?? porDefecto, 1, maximo);
         // Se pide UNA fila de más: si llega, hay página siguiente (sin un segundo COUNT).
         var pagina = await ConsultaDinamica.Ordenar(filas, columna, arn.Clave, descendente).Take(n + 1).ToListAsync(ct);
         string? siguiente = null;
