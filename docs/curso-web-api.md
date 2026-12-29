@@ -41,3 +41,25 @@ Por eso, cuando una lección choca con la visión, gana la visión. Por ejemplo,
 | 21 | Diseño de APIs REST | Retirar una obra es borrado lógico, así que es `DELETE /api/catalogo/obras/{id}`. `POST …/retirar` **sigue funcionando** y avisa con `Deprecation` (RFC 9745) y `Link: rel="successor-version"`; OpenAPI la marca `deprecated`. Las tres transiciones del pedido pasan a ser un endpoint cada una (las URLs no cambian; la ruta genérica solo responde 400). El escritorio ya usa `DELETE`. Nueva función de aptitud: literales en *kebab-case* | Evolucionar sin romper: expandir (ruta nueva), migrar (el escritorio, avisando a los demás clientes) y contraer cuando nadie use la vieja. Una acción por endpoint deja documentar y limitar cada transición por separado |
 | 22 | CORS | Política `musa-navegador`: orígenes explícitos en `Musa:Cors:Origenes` (vacío = solo el mismo origen; se rechazan `*` y los que tienen ruta), sin credenciales, solo las cabeceras del contrato público (**no** `X-Api-Key`), las cabeceras que el cliente debe leer expuestas (`X-Correlation-Id`, `Location`, `Retry-After`, `Deprecation`…) y preflight recordado 10 min. Va antes del rate limiting | Cuando Musa tenga una tienda o un panel en otro dominio, se agrega su origen a la configuración, sin desplegar código. CORS no protege del servidor a servidor ni reemplaza la autenticación; decide qué páginas pueden leer las respuestas |
 | 23 | Minimal APIs en 2026 | Ventas con `TypedResults`: `Results<Created<PedidoCreadoDto>, ProblemHttpResult>` y `Results<Ok<PedidoDto>, ProblemHttpResult>` (helpers `ResultadosHttp.Creado` y `Tipado`), `WithName` en cada endpoint y **crear pedido como REPR** (`CrearPedidoEndpoint.cs`: ruta, metadatos y respuesta en un archivo; las reglas siguen en Application y Domain). El filtro de idempotencia desenvuelve las uniones | La firma dice qué puede salir: el compilador lo verifica y OpenAPI lo deduce (un `.Produces<T>()` escrito a mano ya no puede quedar desactualizado). REPR es la plantilla para cada endpoint nuevo |
+
+## Lo que dejó el curso
+
+- **Pruebas:** de 211 a 264, todas en verde contra la base (83 del organismo y 181 de los ejercicios), y la base queda igual que antes. Muchas son **funciones de aptitud**: vigilan que el contrato HTTP, el `.http`, el catálogo de errores, las membranas y las rutas gRPC no se desvíen mientras el organismo crece.
+- **Bugs que encontró el camino:**
+  - la saga devolvía el stock de un pedido guardado si el cliente cancelaba justo después del `INSERT` (lección 20);
+  - un segundo organismo en el mismo proceso no arrancaba por el `DllImportResolver` (commit `Fix`, antes de la lección 3);
+  - la primera versión del convertidor de fechas leía `01/03/2024` como 3 de enero; su propia prueba lo detectó antes del commit (lección 12).
+- **Piezas nuevas:**
+  - el building block `Musa.Membrana.Http` (Result → HTTP, idempotencia, API key, obsolescencia, fecha tolerante);
+  - la membrana de Catálogo por gRPC;
+  - GraphQL de lectura;
+  - la caché híbrida con Redis opcional.
+- **Todo lo operable se configura**, y la configuración se valida al arrancar: `Musa:Ribosoma`, `Musa:Limites`, `Musa:ApiKeys`, `Musa:Cors`, `Musa:DataProtection`, `Musa:Celulas`, `ConnectionStrings:Redis`.
+
+## Lo que sigue pendiente
+
+- **`StockAgotado` se publica al reservar**, antes de guardar el pedido. Si la saga compensa, Notificaciones recibe una falsa alarma; se confirmó en vivo.
+- **Las hormonas no tienen *outbox* (decisión D12).** Si el proceso cae entre guardar y publicar, la hormona se pierde. La lección 20 aseguró que una *cancelación* ya no la pierde, pero una caída sí.
+- **La compensación (`LiberarAsync`) hace un solo intento**, sin transacción ni reintento.
+- **`HybridCache` no avisa a las otras instancias al invalidar.** Por eso el nivel en memoria dura solo 30 s; con varias instancias haría falta un *backplane* o invalidar por hormonas.
+- **Las personas no tienen autenticación** (JWT). La API key cubre solo a los sistemas.
