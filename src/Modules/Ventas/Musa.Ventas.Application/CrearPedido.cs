@@ -43,6 +43,7 @@ public sealed class CrearPedidoHandler(ICatalogoApi catalogo, IPedidoRepository 
         // ═══ PASO 5 · [Application Ventas] ¿Catálogo dijo que no? (no existe 404 · retirada 409 · sin stock 409)
         if (!reserva.EsExito) return reserva.Error!;
 
+        var guardado = false;
         try
         {
             // ═══ PASO 6 · [DOMAIN Ventas] el pedido nace con el precio que Catálogo garantizó AL RESERVAR (2FN)
@@ -61,17 +62,21 @@ public sealed class CrearPedidoHandler(ICatalogoApi catalogo, IPedidoRepository 
             // ═══ PASO 9 · [Application Ventas → INFRASTRUCTURE Ventas] guardar (INSERT Pedidos + INSERT DetallePedidos,
             // una transacción). Si el cliente, la sucursal o el empleado no existen, la FK lo rechaza aquí.
             await pedidos.AgregarAsync(pedido, ct);
+            guardado = true;
 
             // ═══ PASO 10 · [Application Ventas] traducción en la membrana (Kay + Clean)
-            await LiberarHormonasAsync(pedido, ct);
+            // Desde aquí el pedido EXISTE: el flujo se completa aunque el cliente haya cerrado la conexión (lección 20).
+            // Con el token de la petición, una cancelación tiraba la publicación y el catch devolvía el stock de un pedido guardado.
+            await LiberarHormonasAsync(pedido, CancellationToken.None);
 
             // Vuelve al organismo → PASO 12 en Musa.Api/EndpointsCelulas.cs
             return new PedidoCreadoDto(pedido.PedidoId, pedido.Total, VentasErrores.Texto(pedido.Estado),
                                        [.. pedido.Lineas.Select(l => new LineaVendida(l.ProductoId, l.Cantidad, l.PrecioUnitario))]);
         }
-        catch
+        catch when (!guardado)
         {
-            // ═══ COMPENSACIÓN · el paso 2 de la saga falló: se devuelve el stock reservado en el paso 1.
+            // ═══ COMPENSACIÓN · el paso 2 de la saga falló ANTES de guardar: se devuelve el stock reservado en el paso 1.
+            // Si ya se guardó, no se compensa: el pedido tiene su mercadería apartada; lo que falle después (avisar) no lo deshace.
             // CancellationToken.None A PROPÓSITO: si el cliente cerró la conexión, la compensación igual tiene que correr.
             await catalogo.LiberarAsync(aReservar, CancellationToken.None);
             throw;   // «throw;» (no «throw ex;») conserva el stack trace original; el sistema inmune lo traduce a ProblemDetails
@@ -116,14 +121,15 @@ public sealed class CambiarEstadoHandler(IPedidoRepository pedidos, ICatalogoApi
         var r = pedido.Avanzar(accion);
         if (!r.EsExito) return r.Error!;
         await pedidos.GuardarAsync(ct);
+        // Guardado «Cancelado»: devolver el stock y avisar ya no se cancelan (lección 20), o quedaría stock apartado para siempre.
         if (devolver)
-            await catalogo.LiberarAsync([.. pedido.Lineas.Select(l => new LineaAReservar(l.ProductoId, l.Cantidad))], ct);
+            await catalogo.LiberarAsync([.. pedido.Lineas.Select(l => new LineaAReservar(l.ProductoId, l.Cantidad))], CancellationToken.None);
 
         foreach (var e in pedido.EventosDominio.OfType<PedidoCambioDeEstado>())
-            await bus.PublicarAsync(new PedidoEstadoCambiado(pedido.PedidoId, pedido.ClienteId, VentasErrores.Texto(e.Anterior), VentasErrores.Texto(e.Nuevo)), ct);
+            await bus.PublicarAsync(new PedidoEstadoCambiado(pedido.PedidoId, pedido.ClienteId, VentasErrores.Texto(e.Anterior), VentasErrores.Texto(e.Nuevo)), CancellationToken.None);
         pedido.LimpiarEventos();
 
-        return await new ObtenerPedidoHandler(pedidos).ManejarAsync(pedidoId, ct);
+        return await new ObtenerPedidoHandler(pedidos).ManejarAsync(pedidoId, CancellationToken.None);
     }
 }
 

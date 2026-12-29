@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- La MEMBRANA HTTP: cómo una célula habla con el exterior por HTTP. Result → ProblemDetails, idempotencia. Cada célula
+       la usa para registrar SUS endpoints; el organismo (Musa.Api) ya no necesita conocer los handlers de nadie. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Musa.SharedKernel\Musa.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

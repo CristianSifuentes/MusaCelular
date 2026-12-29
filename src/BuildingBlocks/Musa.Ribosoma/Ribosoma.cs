@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.AspNetCore.Routing;
@@ -72,7 +73,7 @@ public static class RibosomaExtensions
         .Replace('á', 'a').Replace('é', 'e').Replace('í', 'i').Replace('ó', 'o').Replace('ú', 'u');
 
     // ── LEER ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-    private static async Task<IResult> ListarAsync<TContexto, TEntidad>(TContexto db, string? buscar, string? orden, int? tamano, string? cursor, CancellationToken ct)
+    private static async Task<IResult> ListarAsync<TContexto, TEntidad>(TContexto db, IDataProtectionProvider proteccion, IOptionsMonitor<RibosomaOpciones> opciones, string? buscar, string? orden, int? tamano, string? cursor, CancellationToken ct)
         where TContexto : DbContext where TEntidad : class
     {
         var arn = ArnMensajero<TEntidad>.Leer(db);
@@ -89,15 +90,17 @@ public static class RibosomaExtensions
             return Results.Problem(statusCode: 400, title: "Ribosoma.OrdenInvalido",
                                    detail: $"No se puede ordenar por «{orden}». Mira /_esquema: solo las columnas con ordenable = true.");
 
+        var protector = CursorProtegido.Protector(proteccion);
         if (cursor is not null)
         {
-            if (!Cursor.TryDecodificar(cursor, out var valorTexto, out var ultimoId))
+            if (!CursorProtegido.TryDesproteger(protector, cursor, out var valorTexto, out var ultimoId))
                 return Results.Problem(statusCode: 400, title: "Ribosoma.CursorInvalido", detail: "El cursor no es válido: úsalo tal como llegó en «siguiente».");
             var valor = ArnMensajero<TEntidad>.DesdeTexto(valorTexto, columna.ClrType);
             filas = filas.Where(ConsultaDinamica.DespuesDe<TEntidad>(columna, valor, arn.Clave, ultimoId, descendente));
         }
 
-        var n = Math.Clamp(tamano ?? 20, 1, 100);
+        var (porDefecto, maximo) = (opciones.CurrentValue.TamanoPorDefecto, opciones.CurrentValue.TamanoMaximo);
+        var n = Math.Clamp(tamano ?? porDefecto, 1, maximo);
         // Se pide UNA fila de más: si llega, hay página siguiente (sin un segundo COUNT).
         var pagina = await ConsultaDinamica.Ordenar(filas, columna, arn.Clave, descendente).Take(n + 1).ToListAsync(ct);
         string? siguiente = null;
@@ -105,7 +108,7 @@ public static class RibosomaExtensions
         {
             pagina.RemoveAt(n);
             var ultima = pagina[^1];
-            siguiente = Cursor.Codificar(ArnMensajero<TEntidad>.ATexto(columna.GetGetter().GetClrValue(ultima)!),
+            siguiente = CursorProtegido.Proteger(protector, ArnMensajero<TEntidad>.ATexto(columna.GetGetter().GetClrValue(ultima)!),
                                          (int)arn.Clave.GetGetter().GetClrValue(ultima)!);
         }
         return Results.Ok(new PaginaRibosoma([.. pagina.Select(arn.Fila)], total, siguiente));

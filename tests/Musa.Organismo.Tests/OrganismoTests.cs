@@ -218,7 +218,9 @@ public sealed class OrganismoTests(OrganismoFixture organismo) : IClassFixture<O
     public async Task Purgar_en_simulacro_cuenta_pero_no_borra()
     {
         var antes = await Base.EscalarAsync<int>("SELECT COUNT(*) FROM Pedidos");
-        var r = await JsonAsync(await _http.PostAsync("/api/ventas/mantenimiento/purgar-cancelados?simular=true", null));
+        using var purgar = new HttpRequestMessage(HttpMethod.Post, "/api/ventas/mantenimiento/purgar-cancelados?simular=true");
+        purgar.Headers.Add("X-Api-Key", "solo-desarrollo-no-usar-en-produccion");   // la clave de appsettings.Development.json
+        var r = await JsonAsync(await _http.SendAsync(purgar));
         Assert.True(r.GetProperty("pedidosBorrados").GetInt32() > 0);
         Assert.Equal(antes - r.GetProperty("pedidosBorrados").GetInt32(), r.GetProperty("pedidosRestantes").GetInt32());
         Assert.Equal(antes, await Base.EscalarAsync<int>("SELECT COUNT(*) FROM Pedidos"));        // ROLLBACK

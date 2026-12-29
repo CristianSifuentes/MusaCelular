@@ -2,6 +2,11 @@
 
   <!-- Célula procariota: solo conoce MEMBRANAS (Contracts) de otras células, para entender sus hormonas. -->
   <ItemGroup>
+    <!-- La célula registra sus propios endpoints (lección 8): necesita ASP.NET y la membrana HTTP. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\Ventas\Musa.Ventas.Contracts\Musa.Ventas.Contracts.csproj" />
     <ProjectReference Include="..\..\Catalogo\Musa.Catalogo.Contracts\Musa.Catalogo.Contracts.csproj" />
   </ItemGroup>

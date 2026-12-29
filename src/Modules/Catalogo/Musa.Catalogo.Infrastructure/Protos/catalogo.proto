@@ -1,0 +1,68 @@
+// La MEMBRANA de Catálogo por gRPC (lección 19 del curso de Web API): el mismo contrato que ICatalogoApi, para cuando la
+// célula que la llama (Ventas) viva en otro proceso. Cliente y servidor comparten ESTE archivo.
+//
+// Reglas de evolución (protobuf): un campo nuevo lleva un número NUEVO; un número usado no se reutiliza; renombrar un campo
+// no rompe el cable (viaja el número), cambiar su tipo sí. El paquete lleva versión (v1) por si algún día hace falta un v2.
+syntax = "proto3";
+
+option csharp_namespace = "Musa.Catalogo.Grpc";
+
+package musa.catalogo.v1;
+
+service Catalogo {
+  rpc ObtenerObra (ObtenerObraPeticion) returns (ResultadoObra);
+  rpc Reservar (ReservarPeticion) returns (ResultadoReserva);
+  rpc Liberar (LiberarPeticion) returns (LiberarRespuesta);
+}
+
+// Un error de NEGOCIO viaja como dato, no como excepción: «sin stock» es una respuesta normal de la membrana (Result),
+// no una falla del transporte. Las fallas de verdad (red, servidor caído) siguen siendo RpcException.
+message ErrorMembrana {
+  string codigo = 1;
+  string descripcion = 2;
+  string tipo = 3;          // Validacion · NoEncontrado · Conflicto
+}
+
+// El dinero viaja como TEXTO invariante ("14.99"): double perdería centavos y protobuf no tiene decimal.
+message ObraEnVenta {
+  int32 producto_id = 1;
+  string nombre = 2;
+  string precio = 3;
+}
+
+message ObtenerObraPeticion { int32 producto_id = 1; }
+
+message ResultadoObra {
+  oneof resultado {
+    ObraEnVenta obra = 1;
+    ErrorMembrana error = 2;
+  }
+}
+
+message Linea {
+  int32 producto_id = 1;
+  int32 cantidad = 2;
+}
+
+message ObraReservada {
+  int32 producto_id = 1;
+  string nombre = 2;
+  string precio_unitario = 3;
+  int32 cantidad = 4;
+  int32 stock_restante = 5;
+}
+
+message Reservadas { repeated ObraReservada obras = 1; }
+
+message ReservarPeticion { repeated Linea lineas = 1; }
+
+message ResultadoReserva {
+  oneof resultado {
+    Reservadas reservadas = 1;
+    ErrorMembrana error = 2;
+  }
+}
+
+message LiberarPeticion { repeated Linea lineas = 1; }
+
+message LiberarRespuesta {}
