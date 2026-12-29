@@ -4,6 +4,7 @@ using Musa.Api;
 using Musa.Catalogo.Infrastructure;
 using Musa.Clientes;
 using Musa.Consultas.Infrastructure;
+using Musa.Membrana.Http;
 using Musa.Messaging;
 using Musa.Notificaciones;
 using Musa.Organizacion;
@@ -26,7 +27,11 @@ builder.Host.UseDefaultServiceProvider(o =>
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<SistemaInmuneHttp>();     // ninguna excepción sale como 500 sin explicación
 builder.Services.AddOpenApi();                                 // genera /openapi/v1.json a partir de los endpoints
-builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.ConfigureHttpJsonOptions(o =>
+{
+    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    o.SerializerOptions.Converters.Add(new FechaTolerante());       // DateOnly: acepta fecha u fecha con hora (lección 12)
+});
 // Data Protection (lección 5): cifra el cursor del ribosoma. Con VARIAS instancias del organismo, todas deben compartir el
 // anillo de claves o una no podrá leer lo que firmó otra: Musa:DataProtection:Llaves apunta a una carpeta compartida.
 var proteccion = builder.Services.AddDataProtection().SetApplicationName("Musa");
