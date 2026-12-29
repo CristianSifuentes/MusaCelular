@@ -25,6 +25,10 @@ internal sealed class EncabezadosOpenApi : IOpenApiOperationTransformer
             operacion.Parameters.Add(Encabezado(IdempotenciaFilter.Encabezado,
                 "Clave única por intención (hasta 100 caracteres). Un reintento con la misma clave devuelve la misma respuesta durante 24 h y no repite el efecto."));
 
+        if (contexto.Description.ActionDescriptor.EndpointMetadata.OfType<ConApiKey>().Any())
+            operacion.Parameters.Add(new OpenApiParameter { Name = RequiereApiKeyFilter.Encabezado, In = ParameterLocation.Header, Required = true,
+                Description = "La API key de un sistema (Musa:ApiKeys). Operación de máquina: no es para el navegador.", Schema = Texto() });
+
         foreach (var respuesta in operacion.Responses?.Values.OfType<OpenApiResponse>() ?? [])
         {
             respuesta.Headers ??= new Dictionary<string, IOpenApiHeader>();

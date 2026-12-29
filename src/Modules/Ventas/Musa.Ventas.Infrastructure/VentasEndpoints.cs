@@ -44,7 +44,8 @@ public static class VentasEndpoints
                     : Results.Problem(statusCode: 400, title: "Pedido.AccionDesconocida", detail: "La acción debe ser enviar, completar o cancelar."))
          .WithSummary("Máquina de estados: enviar · completar · cancelar (cancelar devuelve el stock)");
 
-        var m = app.MapGroup("/api/ventas/mantenimiento").WithTags("Célula Ventas");
+        // Operaciones de MÁQUINA (un job, no una persona): exigen la API key de un sistema (lección 14). Purgar borra pedidos.
+        var m = app.MapGroup("/api/ventas/mantenimiento").WithTags("Célula Ventas").RequiereApiKey();
         m.MapPost("/recalcular-totales", async ([FromQuery] bool? simular, IMantenimientoVentas mant, CancellationToken ct) =>
                 Results.Ok(await mant.RecalcularTotalesAsync(simular ?? true, ct)))
          .WithSummary("Ejercicio 77: detecta totales descuadrados y los corrige con UN UPDATE (?simular=false)");
