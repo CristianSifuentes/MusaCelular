@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Musa.Membrana.Http;
@@ -18,24 +19,11 @@ public static class VentasEndpoints
 
         var g = app.MapGroup("/api/pedidos").WithTags("Célula Ventas");
 
-        // ═══ FLUJO "CREAR PEDIDO" · PASO 1 · [Organismo] Musa.Api
-        // Entra el POST. .NET convierte el JSON en CrearPedidoCommand e inyecta CrearPedidoHandler.
-        // Siguiente: PASO 2 en Musa.Ventas.Application/CrearPedido.cs
-        g.MapPost("/", async (CrearPedidoCommand cmd, CrearPedidoHandler handler, CancellationToken ct) =>
-            {
-                var r = await handler.ManejarAsync(cmd, ct);
-                // ═══ PASO 12 · [Organismo] éxito → 201 Created; error → ResultadosHttp traduce TipoError a 400/404/409.
-                // El recibo (PASOS 13–14) puede llegar DESPUÉS de esta respuesta: corre en otro hilo.
-                return r.EsExito ? Results.Created($"/api/pedidos/{r.Valor.PedidoId}", r.Valor) : ResultadosHttp.Problema(r.Error!);
-            })
-         .ConIdempotencia()   // Idempotency-Key: un reintento no crea un segundo pedido
-         .WithSummary("Ejercicios 70 y 72: crea un pedido. Catálogo reserva el stock (atómico) y Ventas guarda; si falla, compensa")
-         .WithDescription("""{ "clienteId": 7, "sucursalId": 8, "empleadoId": 8, "lineas": [ { "productoId": 21, "cantidad": 2 }, { "productoId": 23, "cantidad": 3 } ] }""")
-         .Produces<PedidoCreadoDto>(StatusCodes.Status201Created)
-         .ProducesProblem(StatusCodes.Status400BadRequest)
-         .ProducesProblem(StatusCodes.Status409Conflict);
+        g.MapCrearPedido();   // REPR: endpoint, caso de uso y respuesta en CrearPedidoEndpoint.cs (lección 23)
 
-        g.MapGet("/{id:int}", async (int id, ObtenerPedidoHandler h, CancellationToken ct) => ResultadosHttp.Ok(await h.ManejarAsync(id, ct)))
+        g.MapGet("/{id:int}", async Task<Results<Ok<PedidoDto>, ProblemHttpResult>> (int id, ObtenerPedidoHandler h, CancellationToken ct) =>
+                ResultadosHttp.Tipado(await h.ManejarAsync(id, ct)))
+         .WithName("Ventas.ObtenerPedido")
          .WithSummary("Un pedido con sus líneas (el agregado completo)");
 
         // Una acción por endpoint (lección 21): las tres transiciones son rutas propias, cada una documentada por separado.
@@ -46,7 +34,9 @@ public static class VentasEndpoints
             ("completar", AccionPedido.Completar, "Enviado → Completado"),
             ("cancelar", AccionPedido.Cancelar, "En proceso o Enviado → Cancelado; devuelve el stock"),
         })
-            g.MapPost($"/{{id:int}}/{ruta}", async (int id, CambiarEstadoHandler h, CancellationToken ct) => ResultadosHttp.Ok(await h.ManejarAsync(id, accion, ct)))
+            g.MapPost($"/{{id:int}}/{ruta}", async Task<Results<Ok<PedidoDto>, ProblemHttpResult>> (int id, CambiarEstadoHandler h, CancellationToken ct) =>
+                    ResultadosHttp.Tipado(await h.ManejarAsync(id, accion, ct)))
+             .WithName($"Ventas.{accion}")
              .WithSummary($"Máquina de estados: {resumen}");
 
         g.MapPost("/{id:int}/{accion}", async (int id, string accion, CambiarEstadoHandler h, CancellationToken ct) =>

@@ -50,6 +50,7 @@ public sealed class IdempotenciaFilter(HybridCache cache, IOptions<JsonOptions> 
 
     private static RespuestaGuardada Guardar(object? resultado, JsonSerializerOptions opciones)
     {
+        if (resultado is INestedHttpResult anidado) resultado = anidado.Result;   // Results<Created<T>, ProblemHttpResult> (lección 23)
         var estado = (resultado as IStatusCodeHttpResult)?.StatusCode ?? 200;
         if (estado >= 500) throw new InvalidOperationException("Una falla del servidor no se guarda: el reintento debe volver a intentarlo.");
         var valor = (resultado as IValueHttpResult)?.Value;
