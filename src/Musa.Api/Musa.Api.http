@@ -1,0 +1,73 @@
+# Musa · organismo celular — peticiones de desarrollo (lección 16 del curso de Web API).
+# Visual Studio, Rider y VS Code (REST Client) lo ejecutan: «Send Request» sobre cada bloque.
+# Vive junto al código: si cambia una ruta, la prueba FicheroHttpTests falla hasta que este archivo se actualice.
+
+@base = http://localhost:5162
+@json = application/json
+# La clave de desarrollo de appsettings.Development.json (en producción viene de user-secrets o del entorno).
+@apiKey = solo-desarrollo-no-usar-en-produccion
+
+### ── Ribosoma: el esquema y el CRUD genérico ──────────────────────────────────────────────────────────────────────
+GET {{base}}/api/catalogo/categorias/_esquema
+
+### Búsqueda, orden y paginación keyset (el cursor llega cifrado en «siguiente»)
+GET {{base}}/api/clientes/clientes?buscar=Vargas&orden=-apellido&tamano=5
+
+### País duplicado → 409 Base.Duplicado (sistema inmune)
+POST {{base}}/api/organizacion/paises
+Content-Type: {{json}}
+
+{ "codigoPais": "AR", "nombrePais": "X", "continente": "América" }
+
+### ── Catálogo: la membrana (con caché) y sus casos de uso ─────────────────────────────────────────────────────────
+GET {{base}}/api/obras/21
+
+### Cambiar el precio invalida la caché y libera la hormona PrecioActualizado
+PUT {{base}}/api/catalogo/obras/22/precio
+Content-Type: {{json}}
+
+{ "precio": 120.00 }
+
+### Ejercicio 95: reservar sin sobreventa (la obra 14 tiene poco stock)
+POST {{base}}/api/catalogo/obras/14/reservar
+Content-Type: {{json}}
+
+{ "cantidad": 1 }
+
+### ── Ventas: la saga del pedido, idempotente ──────────────────────────────────────────────────────────────────────
+# @name crearPedido
+POST {{base}}/api/pedidos
+Content-Type: {{json}}
+Idempotency-Key: compra-demo-0001
+X-Correlation-Id: demo-http-0001
+
+{ "clienteId": 7, "sucursalId": 8, "empleadoId": 8, "lineas": [ { "productoId": 21, "cantidad": 2 }, { "productoId": 23, "cantidad": 3 } ] }
+
+### Mismo Idempotency-Key: misma respuesta, ningún pedido nuevo (Idempotency-Replayed: true)
+POST {{base}}/api/pedidos
+Content-Type: {{json}}
+Idempotency-Key: compra-demo-0001
+
+{ "clienteId": 7, "sucursalId": 8, "empleadoId": 8, "lineas": [ { "productoId": 21, "cantidad": 2 }, { "productoId": 23, "cantidad": 3 } ] }
+
+### El pedido recién creado (usa la respuesta de «crearPedido»)
+GET {{base}}/api/pedidos/{{crearPedido.response.body.$.pedidoId}}
+
+### Cancelarlo devuelve el stock
+POST {{base}}/api/pedidos/{{crearPedido.response.body.$.pedidoId}}/cancelar
+
+### Mantenimiento: operación de máquina, exige API key (sin ella → 401)
+POST {{base}}/api/ventas/mantenimiento/purgar-cancelados?simular=true
+X-Api-Key: {{apiKey}}
+
+### ── Dynabook y organismo ─────────────────────────────────────────────────────────────────────────────────────────
+GET {{base}}/api/consultas/ejercicios/43
+
+### El SQL que EF generaría, sin ejecutarlo
+GET {{base}}/api/consultas/ejercicios/42/sql
+
+### Signos vitales del organismo
+GET {{base}}/api/organismo/signos-vitales
+
+### Ejercicio 95 en vivo: 20 compradores a la vez (límite: uno a la vez)
+POST {{base}}/api/organismo/experimentos/concurrencia?productoId=14&compradores=20
